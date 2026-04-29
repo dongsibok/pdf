@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Master Pro</title>
+    <!-- 라이브러리 로드 -->
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;700&display=swap');
+
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        /* 헤더 디자인 */
+        header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 40px;
+            color: white;
+            text-align: center;
+        }
+
+        header h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+        header p { margin: 10px 0 0; opacity: 0.8; font-size: 15px; }
+
+        /* 탭 메뉴 */
+        .tabs {
+            display: flex;
+            background: #f1f5f9;
+            padding: 6px;
+            margin: 20px;
+            border-radius: 12px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-muted);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .tab.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 메인 콘텐츠 */
+        .content { padding: 0 30px 30px; }
+
+        /* 파일 드롭 존 */
+        .upload-section {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafafa;
+        }
+
+        .upload-section:hover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .upload-section svg { width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 12px; }
+
+        /* 파일 리스트 */
+        #file-list { padding: 0; margin: 20px 0; }
+        .file-item {
+            display: flex;
+            align-items: center;
+            background: white;
+            border: 1px solid var(--border);
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            cursor: grab;
+            transition: transform 0.2s;
+        }
+        .file-item:active { cursor: grabbing; transform: scale(0.98); }
+        .file-icon { margin-right: 15px; color: var(--danger); font-weight: bold; }
+        .file-info { flex: 1; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .remove-btn {
+            background: #fee2e2;
+            color: var(--danger);
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* 입력 폼 */
+        .control-panel {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 20px;
+        }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        /* 버튼 디자인 */
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-muted); }
+        .btn-outline:hover { background: #f1f5f9; }
+        .btn-full { grid-column: span 2; }
+
+        /* 로딩 애니메이션 */
+        #status-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .tab-pane { display: none; animation: fadeIn 0.3s ease; }
+        .tab-pane.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>PDF Master Pro</h1>
+        <p>병합, 회전, 추출부터 워터마크까지 한 번에</p>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab(event, 'pane-merge')">병합/회전</div>
+        <div class="tab" onclick="switchTab(event, 'pane-extract')">페이지 추출</div>
+        <div class="tab" onclick="switchTab(event, 'pane-pro')">고급 설정</div>
+    </div>
+
+    <div class="content">
+        <!-- 업로드 영역 -->
+        <div class="upload-section" id="drop-zone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div style="font-weight: 700; margin-bottom: 4px;">클릭하거나 파일을 드래그하세요</div>
+            <div style="font-size: 13px; color: var(--text-muted);">여러 개의 PDF 파일을 선택하여 순서를 바꿀 수 있습니다</div>
+            <input type="file" id="file-input" accept=".pdf" multiple hidden>
+        </div>
+
+        <ul id="file-list"></ul>
+        
+        <button class="btn btn-outline btn-full" style="margin-top: 0;" onclick="clearAll()">목록 비우기</button>
+
+        <!-- 탭 1: 병합 및 회전 -->
+        <div id="pane-merge" class="tab-pane active">
+            <div class="control-panel">
+                <div class="btn-group">
+                    <button class="btn btn-outline" onclick="processAll('rotate')">
+                        <span>🔄</span> 전체 90° 회전
+                    </button>
+                    <button class="btn btn-primary" onclick="processAll('merge')">
+                        <span>🔗</span> 하나의 파일로 병합
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 2: 페이지 추출 -->
+        <div id="pane-extract" class="tab-pane">
+            <div class="control-panel">
+                <div class="form-group">
+                    <label>추출할 페이지 범위</label>
+                    <input type="text" id="extract-range" placeholder="예: 1, 3, 5-10 (모든 파일에 동일 적용)">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="processAll('extract')">
+                    <span>✂️</span> 지정된 페이지 추출하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 탭 3: 고급 설정 -->
+        <div id="pane-pro" class="tab-pane">
+            <div class="control-panel">
+                <div class="form-group">
+                    <label>텍스트 워터마크</label>
+                    <input type="text" id="wm-text" placeholder="예: COPY PROHIBITED">
+                </div>
+                <button class="btn btn-primary btn-full" onclick="processAll('pro')">
+                    <span>💎</span> 워터마크 적용 및 최적화
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="status-overlay">
+    <div class="spinner"></div>
+    <p id="status-msg" style="margin-top: 20px; font-weight: 600; color: #1e293b;">처리 중입니다...</p>
+</div>
+
+<script>
+    let filesData = [];
+    const { PDFDocument, degrees, rgb, StandardFonts } = PDFLib;
+
+    // UI: 탭 전환
+    function switchTab(e, paneId) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        document.getElementById(paneId).classList.add('active');
+    }
+
+    // 파일 업로드 처리
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileList = document.getElementById('file-list');
+
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => {
+        for (let file of e.target.files) {
+            if (file.type === "application/pdf") filesData.push(file);
+        }
+        renderFiles();
+    };
+
+    function renderFiles() {
+        fileList.innerHTML = '';
+        filesData.forEach((file, idx) => {
+            const li = document.createElement('li');
+            li.className = 'file-item';
+            li.innerHTML = `
+                <div class="file-icon">PDF</div>
+                <div class="file-info">${file.name}</div>
+                <button class="remove-btn" onclick="removeFile(${idx})">&times;</button>
+            `;
+            fileList.appendChild(li);
+        });
+    }
+
+    function removeFile(idx) { filesData.splice(idx, 1); renderFiles(); }
+    function clearAll() { filesData = []; renderFiles(); }
+
+    // 순서 변경 (SortableJS)
+    Sortable.create(fileList, {
+        animation: 150,
+        onEnd: () => {
+            const newOrder = [];
+            fileList.querySelectorAll('.file-info').forEach(el => {
+                newOrder.push(filesData.find(f => f.name === el.innerText));
+            });
+            filesData = newOrder;
+        }
+    });
+
+    // 메인 프로세스
+    async function processAll(mode) {
+        if (filesData.length === 0) return alert("먼저 파일을 업로드해주세요.");
+        
+        const overlay = document.getElementById('status-overlay');
+        overlay.style.display = 'flex';
+
+        try {
+            if (mode === 'merge') {
+                if (filesData.length < 2) throw new Error("병합하려면 2개 이상의 파일이 필요합니다.");
+                const mergedDoc = await PDFDocument.create();
+                for (let file of filesData) {
+                    const doc = await PDFDocument.load(await file.arrayBuffer());
+                    const pages = await mergedDoc.copyPages(doc, doc.getPageIndices());
+                    pages.forEach(p => mergedDoc.addPage(p));
+                }
+                await downloadFile(await mergedDoc.save(), "merged_result.pdf");
+            } 
+            else {
+                for (let file of filesData) {
+                    const doc = await PDFDocument.load(await file.arrayBuffer());
+                    let outputDoc = doc;
+
+                    if (mode === 'rotate') {
+                        doc.getPages().forEach(p => p.setRotation(degrees(p.getRotation().angle + 90)));
+                    } 
+                    else if (mode === 'extract') {
+                        const range = document.getElementById('extract-range').value;
+                        if (!range) throw new Error("페이지 범위를 입력하세요.");
+                        const newDoc = await PDFDocument.create();
+                        const indices = parseRange(range, doc.getPageCount());
+                        const copied = await newDoc.copyPages(doc, indices);
+                        copied.forEach(p => newDoc.addPage(p));
+                        outputDoc = newDoc;
+                    } 
+                    else if (mode === 'pro') {
+                        const txt = document.getElementById('wm-text').value;
+                        if (txt) {
+                            const font = await doc.embedFont(StandardFonts.HelveticaBold);
+                            doc.getPages().forEach(page => {
+                                const { width, height } = page.getSize();
+                                page.drawText(txt, {
+                                    x: width / 6, y: height / 3, size: 45,
+                                    font: font, color: rgb(0.8, 0.8, 0.8), opacity: 0.3, rotate: degrees(35)
+                                });
+                            });
+                        }
+                    }
+                    await downloadFile(await outputDoc.save(), `${mode}_${file.name}`);
+                }
+            }
+        } catch (err) {
+            alert("처리 중 오류: " + err.message);
+        } finally {
+            overlay.style.display = 'none';
+        }
+    }
+
+    function parseRange(text, max) {
+        const result = [];
+        text.split(',').forEach(s => {
+            if (s.includes('-')) {
+                const [start, end] = s.split('-').map(Number);
+                for (let i = start; i <= end; i++) result.push(i - 1);
+            } else {
+                result.push(Number(s) - 1);
+            }
+        });
+        return result.filter(i => i >= 0 && i < max);
+    }
+
+    function downloadFile(bytes, name) {
+        return new Promise(resolve => {
+            const blob = new Blob([bytes], { type: "application/pdf" });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = name;
+            link.click();
+            setTimeout(resolve, 600); // 연속 다운로드 안전성 확보
+        });
+    }
+</script>
+
+</body>
+</html>
